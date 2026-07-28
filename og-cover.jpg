@@ -1,0 +1,30 @@
+/* ========================================================================== 
+   AIVG S.A.S. — Movimiento progresivo y respetuoso con preferencias del usuario
+   ========================================================================== */
+
+.reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s ease, transform .7s ease; }
+.reveal.visible { opacity: 1; transform: none; }
+.scroll-cue span::after { animation: scroll-dot 1.8s infinite; }
+.portfolio-item.filter-enter { animation: filter-in .35s ease both; }
+
+@keyframes scroll-dot {
+  0% { opacity: 0; transform: translate(-50%, 0); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, 16px); }
+}
+
+@keyframes filter-in {
+  from { opacity: 0; transform: scale(.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+  .reveal { opacity: 1; transform: none; }
+}

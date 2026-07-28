@@ -1,0 +1,125 @@
+/**
+ * AIVG S.A.S. — Portafolio
+ * Carrusel accesible, filtros y visor de imágenes sin dependencias.
+ */
+(() => {
+  'use strict';
+
+  const qs = (selector, scope = document) => scope.querySelector(selector);
+  const qsa = (selector, scope = document) => Array.from(scope.querySelectorAll(selector));
+
+  const initCarousel = carousel => {
+    const track = qs('[data-carousel-track]', carousel);
+    const items = qsa('.portfolio-item', track || carousel);
+    const previous = qs('[data-carousel-prev]', carousel);
+    const next = qs('[data-carousel-next]', carousel);
+    const status = qs('[data-carousel-status]', carousel);
+    if (!track || !items.length || !previous || !next) return;
+
+    let index = 0;
+    const visibleCount = () => (window.innerWidth <= 680 ? 1 : 2);
+    const maxIndex = () => Math.max(0, items.length - visibleCount());
+
+    const update = () => {
+      index = Math.min(index, maxIndex());
+      const gap = Number.parseFloat(getComputedStyle(track).gap) || 0;
+      const itemWidth = items[0].getBoundingClientRect().width;
+      track.style.transform = `translateX(-${index * (itemWidth + gap)}px)`;
+      previous.disabled = index === 0;
+      next.disabled = index >= maxIndex();
+      if (status) status.textContent = `${index + 1}–${Math.min(items.length, index + visibleCount())} de ${items.length}`;
+    };
+
+    previous.addEventListener('click', () => {
+      index = Math.max(0, index - 1);
+      update();
+    });
+    next.addEventListener('click', () => {
+      index = Math.min(maxIndex(), index + 1);
+      update();
+    });
+
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(update, 120);
+    }, { passive: true });
+
+    update();
+  };
+
+  const initFilters = group => {
+    const buttons = qsa('[data-filter]', group);
+    const grid = document.querySelector(group.dataset.filterTarget || '#portfolio-grid');
+    const items = qsa('.portfolio-item', grid || document);
+    const live = qs('[data-filter-live]');
+    if (!buttons.length || !grid || !items.length) return;
+
+    const applyFilter = button => {
+      const filter = button.dataset.filter || 'all';
+      buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+      let visible = 0;
+      items.forEach(item => {
+        const show = filter === 'all' || item.dataset.category === filter;
+        item.hidden = !show;
+        if (show) {
+          visible += 1;
+          item.classList.remove('filter-enter');
+          window.requestAnimationFrame(() => item.classList.add('filter-enter'));
+        }
+      });
+      if (live) live.textContent = `${visible} elemento${visible === 1 ? '' : 's'} visible${visible === 1 ? '' : 's'}.`;
+    };
+
+    buttons.forEach(button => button.addEventListener('click', () => applyFilter(button)));
+  };
+
+  const initLightbox = () => {
+    const dialog = qs('#portfolio-dialog');
+    const image = qs('#portfolio-dialog-image', dialog || document);
+    const caption = qs('#portfolio-dialog-caption', dialog || document);
+    if (!dialog || !image || !caption) return;
+
+    let trigger = null;
+    qsa('[data-portfolio-open]').forEach(button => {
+      button.addEventListener('click', () => {
+        trigger = button;
+        image.src = button.dataset.fullImage || '';
+        image.alt = button.dataset.imageAlt || '';
+        caption.textContent = button.dataset.caption || '';
+        if (typeof dialog.showModal === 'function') dialog.showModal();
+        else dialog.setAttribute('open', '');
+        document.body.classList.add('dialog-open');
+        qs('[data-dialog-close]', dialog)?.focus();
+      });
+    });
+
+    const close = () => {
+      if (!dialog.open) return;
+      dialog.close();
+      document.body.classList.toggle('dialog-open', Boolean(qs('dialog[open]')));
+      trigger?.focus();
+    };
+
+    qsa('[data-dialog-close]', dialog).forEach(button => button.addEventListener('click', close));
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog) close();
+    });
+    dialog.addEventListener('close', () => {
+      document.body.classList.toggle('dialog-open', Boolean(qs('dialog[open]')));
+      image.removeAttribute('src');
+    });
+  };
+
+  const init = () => {
+    qsa('[data-carousel]').forEach(initCarousel);
+    qsa('[data-filter-group]').forEach(initFilters);
+    initLightbox();
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();

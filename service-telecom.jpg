@@ -1,0 +1,115 @@
+/* ========================================================================== 
+   AIVG S.A.S. — Adaptación responsiva
+   ========================================================================== */
+
+@media (min-width: 1600px) {
+  :root { --container: 1320px; }
+  .hero { min-height: 900px; }
+  .hero h1 { max-width: 1040px; font-size: 5.8rem; }
+}
+
+@media (max-width: 1100px) {
+  .header-inner { grid-template-columns: 176px 1fr auto; gap: 16px; }
+  .main-nav { gap: 14px; }
+  .main-nav a { font-size: .71rem; }
+  .standard-grid { grid-template-columns: repeat(2, 1fr); }
+  .footer-grid { grid-template-columns: 1.4fr repeat(2, 1fr); }
+  .footer-grid > :last-child { grid-column: 2; }
+  .service-detail { gap: 38px; }
+}
+
+@media (max-width: 920px) {
+  :root { --header-height: 72px; }
+  .header-inner { grid-template-columns: 1fr auto; }
+  .brand { height: 65px; }
+  .brand img { width: 154px; }
+  .menu-toggle { display: block; z-index: 2; }
+  .header-cta { display: none; }
+  .main-nav {
+    position: fixed;
+    inset: var(--header-height) 0 auto;
+    display: grid;
+    justify-items: stretch;
+    gap: 0;
+    max-height: calc(100dvh - var(--header-height));
+    padding: 18px 24px 28px;
+    overflow: auto;
+    background: var(--white);
+    box-shadow: 0 18px 40px rgb(3 24 49 / 14%);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-130%);
+    transition: transform .25s ease, opacity .25s ease, visibility .25s ease;
+  }
+  .main-nav.open { opacity: 1; visibility: visible; transform: translateY(0); }
+  .main-nav a { width: 100%; padding: 13px 0; font-size: .86rem; border-bottom: 1px solid var(--line); }
+  .main-nav a::after { display: none; }
+  .hero { min-height: 780px; }
+  .hero-content { padding-block: 105px 125px; }
+  .trust-grid { grid-template-columns: repeat(2, 1fr); }
+  .trust-grid article:nth-child(2) { border-right: 0; }
+  .service-grid,
+  .split-layout,
+  .contact-layout,
+  .service-detail { grid-template-columns: 1fr; }
+  .split-layout,
+  .contact-layout { gap: 44px; }
+  .service-detail { gap: 30px; }
+  .service-detail:nth-child(even) .detail-media { order: initial; }
+  .detail-media,
+  .detail-media img { min-height: 340px; }
+  .feature-grid { grid-template-columns: repeat(2, 1fr); }
+  .footer-grid { grid-template-columns: repeat(2, 1fr); }
+  .footer-grid > :last-child { grid-column: auto; }
+}
+
+@media (max-width: 680px) {
+  .container { width: min(calc(100% - 28px), var(--container)); }
+  .section { padding: 72px 0; }
+  .page-hero { min-height: 430px; padding-top: calc(var(--header-height) + 70px); }
+  .hero { min-height: 790px; }
+  .hero-overlay { background: linear-gradient(90deg, rgb(3 24 49 / 96%), rgb(4 35 74 / 79%)), linear-gradient(0deg, rgb(3 24 49 / 64%), transparent); }
+  .hero h1 { font-size: clamp(2.35rem, 12vw, 4rem); }
+  .hero-actions { display: grid; }
+  .hero-actions .button { width: 100%; }
+  .hero-proof { display: grid; gap: 10px; }
+  .scroll-cue { display: none; }
+  .trust-grid { grid-template-columns: 1fr; }
+  .trust-grid article { min-height: 86px; border-right: 0; border-bottom: 1px solid rgb(255 255 255 / 10%); }
+  .trust-grid article:first-child { border-left: 0; }
+  .service-grid,
+  .portfolio-grid,
+  .standard-grid,
+  .feature-grid { grid-template-columns: 1fr; }
+  .service-image { height: 220px; }
+  .service-body { padding: 24px; }
+  .service-card ul,
+  .detail-columns,
+  .check-grid { grid-template-columns: 1fr; }
+  .stats-panel { grid-template-columns: 1fr; }
+  .stats-panel article { min-height: 130px; border-right: 0; border-bottom: 1px solid rgb(255 255 255 / 10%) !important; }
+  .stats-panel article:last-of-type { border-bottom: 0 !important; }
+  .cta-inner { display: grid; }
+  .contact-form { padding: 24px 18px; }
+  .form-grid,
+  .option-grid { grid-template-columns: 1fr; }
+  .field.full { grid-column: auto; }
+  .map-wrap { width: 100%; }
+  .map-placeholder,
+  .map-frame { border-radius: 0; }
+  .footer-grid { grid-template-columns: 1fr; gap: 28px; }
+  .footer-bottom { display: grid; padding: 20px 0; }
+  .carousel-track .portfolio-item { flex-basis: 100%; }
+  .dialog-panel { padding: 36px 20px 24px; }
+  .service-dialog-content ul { columns: 1; }
+  .cookie-banner { align-items: stretch; flex-direction: column; }
+  .floating-contact { right: 12px; bottom: 12px; }
+  .floating-contact a { width: 47px; }
+  .legal-card { padding: 30px 20px; }
+}
+
+@media (max-width: 380px) {
+  .hero h1 { font-size: 2.18rem; }
+  .button { padding-inline: 14px; }
+  .dialog-actions { align-items: stretch; flex-direction: column-reverse; }
+}

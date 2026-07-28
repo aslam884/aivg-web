@@ -1,0 +1,182 @@
+/**
+ * AIVG S.A.S. — Formularios comerciales
+ * Validación en cliente y preparación segura de mensajes para WhatsApp/correo.
+ * GitHub Pages es estático: este archivo no almacena ni transmite datos a un servidor propio.
+ */
+(() => {
+  'use strict';
+
+  const PHONE = '573213193559';
+  const EMAIL = 'aecomvisionglobal@gmail.com';
+  const qs = (selector, scope = document) => scope.querySelector(selector);
+  const qsa = (selector, scope = document) => Array.from(scope.querySelectorAll(selector));
+
+  const cleanText = (value, maxLength = 1200) => String(value ?? '')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLength);
+
+  const fieldLabel = field => {
+    const label = field.closest('label');
+    return cleanText(label?.childNodes?.[0]?.textContent || field.name || 'Campo', 80).replace('*', '').trim();
+  };
+
+  const getErrorElement = field => {
+    const id = field.getAttribute('aria-describedby');
+    return id ? document.getElementById(id) : null;
+  };
+
+  const errorMessage = field => {
+    if (field.validity.valueMissing) return `${fieldLabel(field)} es obligatorio.`;
+    if (field.validity.typeMismatch) return `Ingrese un valor válido para ${fieldLabel(field).toLowerCase()}.`;
+    if (field.validity.tooShort) return `Ingrese al menos ${field.minLength} caracteres.`;
+    if (field.validity.tooLong) return `No supere ${field.maxLength} caracteres.`;
+    if (field.validity.patternMismatch) return `Revise el formato de ${fieldLabel(field).toLowerCase()}.`;
+    return 'Revise este campo.';
+  };
+
+  const validateField = field => {
+    const valid = field.checkValidity();
+    field.setAttribute('aria-invalid', String(!valid));
+    const error = getErrorElement(field);
+    if (error) error.textContent = valid ? '' : errorMessage(field);
+    return valid;
+  };
+
+  const validateForm = form => {
+    const fields = qsa('input, select, textarea', form).filter(field => !field.disabled && field.type !== 'hidden' && !field.classList.contains('honeypot'));
+    let firstInvalid = null;
+    fields.forEach(field => {
+      if (!validateField(field) && !firstInvalid) firstInvalid = field;
+    });
+    firstInvalid?.focus();
+    return !firstInvalid;
+  };
+
+  const getFormData = form => {
+    const data = new FormData(form);
+    return {
+      name: cleanText(data.get('name'), 100),
+      company: cleanText(data.get('company'), 120),
+      position: cleanText(data.get('position'), 100) || 'No indicado',
+      city: cleanText(data.get('city'), 100),
+      email: cleanText(data.get('email'), 160),
+      phone: cleanText(data.get('phone'), 40),
+      service: cleanText(data.get('service'), 100),
+      message: cleanText(data.get('message'), 1200),
+      website: cleanText(data.get('website'), 200)
+    };
+  };
+
+  const buildContactMessage = data => [
+    'SOLICITUD WEB – AIVG S.A.S.',
+    `Nombre: ${data.name}`,
+    `Empresa: ${data.company}`,
+    `Cargo: ${data.position}`,
+    `Ciudad: ${data.city}`,
+    `Correo: ${data.email}`,
+    `Teléfono: ${data.phone}`,
+    `Servicio: ${data.service}`,
+    `Requerimiento: ${data.message}`
+  ].join('\n');
+
+  const buildQuoteMessage = form => {
+    const data = new FormData(form);
+    return [
+      'SOLICITUD DE COTIZACIÓN – AIVG S.A.S.',
+      `Servicio: ${cleanText(data.get('quoteService'), 100)}`,
+      `Ciudad: ${cleanText(data.get('quoteCity'), 100)}`,
+      `Plazo: ${cleanText(data.get('quoteTiming'), 100)}`,
+      `Descripción: ${cleanText(data.get('quoteDescription'), 1200)}`,
+      `Nombre: ${cleanText(data.get('quoteName'), 100)}`,
+      `Empresa: ${cleanText(data.get('quoteCompany'), 120)}`,
+      `Teléfono: ${cleanText(data.get('quotePhone'), 40)}`,
+      `Correo: ${cleanText(data.get('quoteEmail'), 160)}`
+    ].join('\n');
+  };
+
+  const setStatus = (form, message, type = '') => {
+    const status = qs('.form-status', form);
+    if (!status) return;
+    status.textContent = message;
+    status.className = `form-status${type ? ` ${type}` : ''}`;
+  };
+
+  const openWhatsApp = message => {
+    const url = `https://wa.me/${PHONE}?text=${encodeURIComponent(message)}`;
+    const opened = window.open(url, '_blank', 'noopener,noreferrer');
+    if (opened) opened.opener = null;
+  };
+
+  const openEmail = (subject, message) => {
+    window.location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
+  };
+
+  const initContactForm = form => {
+    qsa('input, select, textarea', form).forEach(field => {
+      field.addEventListener('blur', () => validateField(field));
+      field.addEventListener('input', () => {
+        if (field.getAttribute('aria-invalid') === 'true') validateField(field);
+      });
+    });
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      if (!validateForm(form)) {
+        setStatus(form, 'Revise los campos señalados antes de continuar.', 'error');
+        return;
+      }
+      const data = getFormData(form);
+      if (data.website) {
+        setStatus(form, 'No fue posible procesar la solicitud.', 'error');
+        return;
+      }
+      setStatus(form, 'Solicitud preparada. Se abrirá WhatsApp para que confirme el envío.', 'success');
+      openWhatsApp(buildContactMessage(data));
+    });
+
+    qs('[data-email-submit]', form)?.addEventListener('click', () => {
+      if (!validateForm(form)) {
+        setStatus(form, 'Revise los campos señalados antes de continuar.', 'error');
+        return;
+      }
+      const data = getFormData(form);
+      if (data.website) return;
+      setStatus(form, 'Abriendo su aplicación de correo con el mensaje preparado.', 'success');
+      openEmail(`Solicitud web: ${data.service}`, buildContactMessage(data));
+    });
+  };
+
+  const initQuoteForm = form => {
+    qsa('input, select, textarea', form).forEach(field => {
+      field.addEventListener('blur', () => validateField(field));
+      field.addEventListener('input', () => {
+        if (field.getAttribute('aria-invalid') === 'true') validateField(field);
+      });
+    });
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const activeStep = qs('.quote-step.active', form);
+      if (!activeStep || !validateForm(activeStep)) {
+        setStatus(form, 'Complete los campos obligatorios.', 'error');
+        return;
+      }
+      setStatus(form, 'Solicitud preparada. Se abrirá WhatsApp para confirmar el envío.', 'success');
+      openWhatsApp(buildQuoteMessage(form));
+    });
+  };
+
+  const init = () => {
+    qsa('[data-contact-form]').forEach(initContactForm);
+    const quoteForm = qs('#quote-form');
+    if (quoteForm) initQuoteForm(quoteForm);
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
